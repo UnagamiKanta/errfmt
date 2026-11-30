@@ -1,37 +1,37 @@
 # errfmt
 
-[English](README.en.md)
+[日本語](README.ja.md)
 
-errfmt は、Go のエラー返却に関数名やメソッド名を付け、エラーメッセージの書式をそろえる CLI です。CI では `-check` で変更が必要な箇所を検出できます。
+errfmt is a command-line tool that standardizes Go error messages by prefixing them with the name of the function or method that returns the error. Use `-check` in CI to detect changes that need to be applied.
 
-## インストール
+## Installation
 
-このリポジトリをクローンし、ルートで実行します。最低対応バージョンは [go.mod](go.mod) の `go` 行に記載しています。
+Clone this repository and run the following command from its root. The `go` directive in [go.mod](go.mod) specifies the minimum supported Go version.
 
 ```sh
 go install ./cmd/errfmt
 ```
 
-インストール先は `GOBIN` です。未設定の場合は通常 `$(go env GOPATH)/bin` です。`errfmt` と `go` を `PATH` から実行できる状態にしてください。
+Go installs the binary in `GOBIN`, which typically defaults to `$(go env GOPATH)/bin` when unset. Make sure both `errfmt` and `go` are on your `PATH`.
 
-## 使い方
+## Usage
 
-整形したい Go プロジェクトのディレクトリで実行します。
+Run errfmt from the directory of the Go project you want to format.
 
 ```sh
-errfmt -check ./...  # 変更候補を表示
-errfmt -w ./...      # ソースファイルに変更を適用
+errfmt -check ./...  # Report proposed changes
+errfmt -w ./...      # Apply changes to source files
 ```
 
-`-check` と `-w` はどちらか一方を指定します。引数には Go のパッケージパターンを渡します。省略時は `.` です。現在のビルド条件で選ばれるメインモジュールのソースとテストが対象です。生成ファイル、`vendor`、依存モジュールは対象外です。
+Specify exactly one of `-check` and `-w`. Positional arguments are Go package patterns and default to `.`. errfmt processes source and test files in the main module that are selected by the current build configuration. It skips generated files, files under `vendor`, and dependency modules.
 
-| 終了コード | 意味 |
+| Exit code | Meaning |
 | --- | --- |
-| `0` | `-check` で変更候補なし、または `-w` が成功 |
-| `1` | `-check` で変更候補あり。ファイル、行番号、置換前後を標準出力に表示。書き込みなし |
-| `2` | 引数、パッケージの読み込み、型検査、書き込みなどでエラー。詳細を標準エラー出力に表示 |
+| `0` | `-check` found no changes, or `-w` completed successfully. |
+| `1` | `-check` found changes. It prints the file, line number, and before-and-after text to standard output without modifying any files. |
+| `2` | An error occurred, for example while parsing arguments, loading packages, type-checking, or writing files. Details go to standard error. |
 
-## 整形例
+## Example
 
 ```go
 func (r *Repository) FindUser(id string) (*User, error) {
@@ -43,7 +43,7 @@ func (r *Repository) FindUser(id string) (*User, error) {
 }
 ```
 
-`-w` を実行すると、エラー分岐が次のように変わります。必要に応じて標準ライブラリの `fmt` がインポートされます。
+Running `-w` rewrites the error branch as shown below and adds the standard library’s `fmt` import if needed.
 
 ```go
 if err != nil {
@@ -51,22 +51,22 @@ if err != nil {
 }
 ```
 
-接頭辞は、構造体のメソッドでは `型名.メソッド名`、それ以外では関数名またはメソッド名です。値レシーバーとポインターレシーバーで表記は共通です。
+For methods on structs, the prefix is `TypeName.MethodName` for both value and pointer receivers. For other methods and for functions, the prefix is the declared method or function name.
 
-### 整形対象とエラーの扱い
+### What gets formatted
 
-- 最後の戻り値が `error` の名前付き関数・メソッドで、`if err != nil` の本体が単一の `return` であり、最後の返却式が条件と同じエラー変数か、対応する `fmt.Errorf` 呼び出しの場合に整形します。
-- 既存の `fmt.Errorf` は、書式文字列のリテラルに修飾なしの `%v` または `%w` が一つあり、そのエラー変数だけを書式引数に取る場合が対象です。元の文言は接頭辞に置き換わり、動詞は維持されます。たとえば `fmt.Errorf("lookup failed: %w", err)` は `fmt.Errorf("Repository.FindUser: %w", err)` になります。
-- エラーの直接返却は `%v` を使って新しいエラーを作るため、元のエラーとの直接比較や型アサーションの結果が変わり得ます。`errors.Is` や `errors.As` で原因をたどる必要がある箇所では、整形前に `fmt.Errorf("%w", err)` を使ってください。
+- errfmt looks for named functions and methods whose final result is an `error`. The body of the `if err != nil` branch must consist of a single `return`, and its last expression must return the same error variable or pass it to a matching `fmt.Errorf` call.
+- A `fmt.Errorf` call matches when it uses a string literal containing exactly one unmodified `%v` or `%w` verb and the error variable is its only formatting argument. errfmt replaces the original message text and keeps the verb. For example, `fmt.Errorf("lookup failed: %w", err)` becomes `fmt.Errorf("Repository.FindUser: %w", err)`.
+- Rewriting a direct return with `%v` creates a new error. This can change the results of equality comparisons and type assertions. If callers need to reach the original error with `errors.Is` or `errors.As`, write `fmt.Errorf("%w", err)` before running errfmt.
 
-## 開発
+## Development
 
-リポジトリのルートからテストを実行できます。
+Run the test suite from the repository root.
 
 ```sh
 go test ./...
 ```
 
-## ライセンス
+## License
 
-[MIT License](LICENSE) で公開しています。
+errfmt is licensed under the [MIT License](LICENSE).
