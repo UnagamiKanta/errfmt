@@ -6,21 +6,21 @@ errfmt は、Go のエラー返却に関数名やメソッド名を付け、エ�
 
 ## インストール
 
-整形したい Go モジュールのディレクトリで、errfmt をツール依存関係として追加します。
+`go install` で errfmt をインストールします。最低対応の Go バージョンは [go.mod](go.mod) に記載しています。
 
 ```sh
-go get -tool github.com/UnagamiKanta/errfmt/cmd/errfmt@latest
+go install github.com/UnagamiKanta/errfmt/cmd/errfmt@latest
 ```
 
-ツールとそのバージョンは、プロジェクトの `go.mod` に記録されます。追加時に、プロジェクトの最低 Go バージョンが errfmt の [go.mod](go.mod) の指定まで引き上げられることがあります。
+インストール先を `PATH` に含めてください。インストール先は `GOBIN` で指定でき、未設定の場合は通常 `$(go env GOPATH)/bin` です。
 
 ## 使い方
 
-Go モジュールのディレクトリで実行します。
+整形する Go モジュールのディレクトリで実行します。
 
 ```sh
-go tool errfmt -check ./...  # 変更候補を表示
-go tool errfmt -w ./...      # ソースファイルに変更を適用
+errfmt -check ./...  # 変更候補を表示
+errfmt -w ./...      # ソースファイルに変更を適用
 ```
 
 `-check` と `-w` はどちらか一方を指定します。引数には Go のパッケージパターンを渡します。省略時は `.` です。現在のビルド条件で選ばれるメインモジュールのソースとテストが対象です。生成ファイル、`vendor`、依存モジュールは対象外です。
@@ -31,9 +31,17 @@ go tool errfmt -w ./...      # ソースファイルに変更を適用
 | `1` | `-check` で変更候補あり。ファイル、行番号、置換前後を標準出力に表示。書き込みなし |
 | `2` | 引数、パッケージの読み込み、型検査、書き込みなどでエラー。詳細を標準エラー出力に表示 |
 
-### 単体バイナリをインストールする
+### プロジェクトでバージョンを固定する
 
-複数のプロジェクトで共通のバイナリを使う場合は、このリポジトリをクローンし、ルートで `go install ./cmd/errfmt` を実行します。インストール先は `GOBIN` です。未設定の場合は通常 `$(go env GOPATH)/bin` です。バイナリを `PATH` に追加すると、`errfmt -check ./...` や `errfmt -w ./...` を実行できます。
+ローカルと CI で同じバージョンを使うには、対象モジュールのディレクトリで errfmt をツール依存関係に追加します。
+
+```sh
+go get -tool github.com/UnagamiKanta/errfmt/cmd/errfmt@latest
+go tool errfmt -check ./...
+go tool errfmt -w ./...
+```
+
+選ばれたバージョンはプロジェクトの `go.mod` に記録されます。追加時に、プロジェクトの最低 Go バージョンが引き上げられることがあります。
 
 ## 整形例
 

@@ -6,21 +6,21 @@ errfmt is a command-line tool that standardizes Go error messages by prefixing t
 
 ## Installation
 
-From the Go module you want to format, add errfmt as a tool dependency.
+Install errfmt with Go. The minimum supported Go version is listed in [go.mod](go.mod).
 
 ```sh
-go get -tool github.com/UnagamiKanta/errfmt/cmd/errfmt@latest
+go install github.com/UnagamiKanta/errfmt/cmd/errfmt@latest
 ```
 
-This records the tool and its version in your project's `go.mod`. Adding errfmt may raise your module's minimum Go version to the one specified in errfmt's [go.mod](go.mod).
+Make sure the install directory is on your `PATH`. It is set by `GOBIN` and defaults to `$(go env GOPATH)/bin` when unset.
 
 ## Usage
 
-Run these commands from your Go module.
+Run these commands from the Go module you want to format.
 
 ```sh
-go tool errfmt -check ./...  # Report proposed changes
-go tool errfmt -w ./...      # Apply changes to source files
+errfmt -check ./...  # Report proposed changes
+errfmt -w ./...      # Apply changes to source files
 ```
 
 Specify exactly one of `-check` and `-w`. Positional arguments are Go package patterns and default to `.`. errfmt processes source and test files in the main module that are selected by the current build configuration. It skips generated files, files under `vendor`, and dependency modules.
@@ -31,9 +31,17 @@ Specify exactly one of `-check` and `-w`. Positional arguments are Go package pa
 | `1` | `-check` found changes. It prints the file, line number, and before-and-after text to standard output without modifying any files. |
 | `2` | An error occurred, for example while parsing arguments, loading packages, type-checking, or writing files. Details go to standard error. |
 
-### Install a standalone binary
+### Pin errfmt to your project
 
-To use errfmt across projects, clone this repository and run `go install ./cmd/errfmt` from its root. Go installs the binary in `GOBIN`, which typically defaults to `$(go env GOPATH)/bin` when unset. With the binary on your `PATH`, run `errfmt -check ./...` or `errfmt -w ./...`.
+To use the same errfmt version locally and in CI, add it as a tool dependency from your module directory.
+
+```sh
+go get -tool github.com/UnagamiKanta/errfmt/cmd/errfmt@latest
+go tool errfmt -check ./...
+go tool errfmt -w ./...
+```
+
+Go records the selected version in your project's `go.mod`. Adding errfmt may raise your module's minimum Go version.
 
 ## Example
 
