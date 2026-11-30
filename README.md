@@ -6,21 +6,21 @@ errfmt is a command-line tool that standardizes Go error messages by prefixing t
 
 ## Installation
 
-Clone this repository and run the following command from its root. The `go` directive in [go.mod](go.mod) specifies the minimum supported Go version.
+From the Go module you want to format, add errfmt as a tool dependency.
 
 ```sh
-go install ./cmd/errfmt
+go get -tool github.com/UnagamiKanta/errfmt/cmd/errfmt@latest
 ```
 
-Go installs the binary in `GOBIN`, which typically defaults to `$(go env GOPATH)/bin` when unset. Make sure both `errfmt` and `go` are on your `PATH`.
+This records the tool and its version in your project's `go.mod`. Adding errfmt may raise your module's minimum Go version to the one specified in errfmt's [go.mod](go.mod).
 
 ## Usage
 
-Run errfmt from the directory of the Go project you want to format.
+Run these commands from your Go module.
 
 ```sh
-errfmt -check ./...  # Report proposed changes
-errfmt -w ./...      # Apply changes to source files
+go tool errfmt -check ./...  # Report proposed changes
+go tool errfmt -w ./...      # Apply changes to source files
 ```
 
 Specify exactly one of `-check` and `-w`. Positional arguments are Go package patterns and default to `.`. errfmt processes source and test files in the main module that are selected by the current build configuration. It skips generated files, files under `vendor`, and dependency modules.
@@ -30,6 +30,10 @@ Specify exactly one of `-check` and `-w`. Positional arguments are Go package pa
 | `0` | `-check` found no changes, or `-w` completed successfully. |
 | `1` | `-check` found changes. It prints the file, line number, and before-and-after text to standard output without modifying any files. |
 | `2` | An error occurred, for example while parsing arguments, loading packages, type-checking, or writing files. Details go to standard error. |
+
+### Install a standalone binary
+
+To use errfmt across projects, clone this repository and run `go install ./cmd/errfmt` from its root. Go installs the binary in `GOBIN`, which typically defaults to `$(go env GOPATH)/bin` when unset. With the binary on your `PATH`, run `errfmt -check ./...` or `errfmt -w ./...`.
 
 ## Example
 
