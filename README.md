@@ -1,12 +1,41 @@
 # errfmt
 
-Go のエラー処理を、エラーを返す関数・メソッドの宣言名に合わせて一括整形する CLI の仕様案です。リポジトリ名とツール名は仮称です。現在は v0.1 の設計段階です。
+[English](README.en.md)
 
-たとえば次のコードを開発者が書きます。
+errfmt は、Go のエラー返却に関数名やメソッド名を付け、エラーメッセージの書式をそろえる CLI です。CI では `-check` で変更が必要な箇所を検出できます。
+
+## インストール
+
+このリポジトリをクローンし、ルートで実行します。最低対応バージョンは [go.mod](go.mod) の `go` 行に記載しています。
+
+```sh
+go install ./cmd/errfmt
+```
+
+インストール先は `GOBIN` です。未設定の場合は通常 `$(go env GOPATH)/bin` です。`errfmt` と `go` を `PATH` から実行できる状態にしてください。
+
+## 使い方
+
+整形したい Go プロジェクトのディレクトリで実行します。
+
+```sh
+errfmt -check ./...  # 変更候補を表示
+errfmt -w ./...      # ソースファイルに変更を適用
+```
+
+`-check` と `-w` はどちらか一方を指定します。引数には Go のパッケージパターンを渡します。省略時は `.` です。現在のビルド条件で選ばれるメインモジュールのソースとテストが対象です。生成ファイル、`vendor`、依存モジュールは対象外です。
+
+| 終了コード | 意味 |
+| --- | --- |
+| `0` | `-check` で変更候補なし、または `-w` が成功 |
+| `1` | `-check` で変更候補あり。ファイル、行番号、置換前後を標準出力に表示。書き込みなし |
+| `2` | 引数、パッケージの読み込み、型検査、書き込みなどでエラー。詳細を標準エラー出力に表示 |
+
+## 整形例
 
 ```go
-func (r repo) FindUser(ctx context.Context, id ID) (*User, error) {
-    user, err := r.db.Lookup(ctx, id)
+func (r *Repository) FindUser(id string) (*User, error) {
+    user, err := r.lookup(id)
     if err != nil {
         return nil, err
     }
@@ -14,13 +43,30 @@ func (r repo) FindUser(ctx context.Context, id ID) (*User, error) {
 }
 ```
 
-予定している `go tool errfmt -w ./...` を実行すると、エラー分岐は次の形になります。
+`-w` を実行すると、エラー分岐が次のように変わります。必要に応じて標準ライブラリの `fmt` がインポートされます。
 
 ```go
-return nil, fmt.Errorf("FindUser: %v", err)
+if err != nil {
+    return nil, fmt.Errorf("Repository.FindUser: %v", err)
+}
 ```
 
-直接返したエラーをこの形に変えると、エラー値の同一性と原因への経路が失われます。原因を保持したい箇所では `fmt.Errorf("%w", err)` と書くと、整形結果にも `%w` が残ります。
+接頭辞は、構造体のメソッドでは `型名.メソッド名`、それ以外では関数名またはメソッド名です。値レシーバーとポインターレシーバーで表記は共通です。
 
-- [v0.1 仕様と受け入れ条件](docs/spec-v0.1.md)
-- [解析・書き換え・検証の設計](docs/design-v0.1.md)
+### 整形対象とエラーの扱い
+
+- 最後の戻り値が `error` の名前付き関数・メソッドで、`if err != nil` の本体が単一の `return` であり、最後の返却式が条件と同じエラー変数か、対応する `fmt.Errorf` 呼び出しの場合に整形します。
+- 既存の `fmt.Errorf` は、書式文字列のリテラルに修飾なしの `%v` または `%w` が一つあり、そのエラー変数だけを書式引数に取る場合が対象です。元の文言は接頭辞に置き換わり、動詞は維持されます。たとえば `fmt.Errorf("lookup failed: %w", err)` は `fmt.Errorf("Repository.FindUser: %w", err)` になります。
+- エラーの直接返却は `%v` を使って新しいエラーを作るため、元のエラーとの直接比較や型アサーションの結果が変わり得ます。`errors.Is` や `errors.As` で原因をたどる必要がある箇所では、整形前に `fmt.Errorf("%w", err)` を使ってください。
+
+## 開発
+
+リポジトリのルートからテストを実行できます。
+
+```sh
+go test ./...
+```
+
+## ライセンス
+
+[MIT License](LICENSE) で公開しています。
