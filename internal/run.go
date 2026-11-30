@@ -16,6 +16,7 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	flags.SetOutput(stderr)
 	check := flags.Bool("check", false, "report required changes")
 	write := flags.Bool("w", false, "write required changes")
+	wrapDirect := flags.Bool("wrap-direct", false, "also wrap direct error returns with %w")
 	if err := flags.Parse(args); err != nil {
 		return 2
 	}
@@ -28,7 +29,7 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	if len(patterns) == 0 {
 		patterns = []string{"."}
 	}
-	code, err := run(patterns, *write, stdout)
+	code, err := run(patterns, *write, *wrapDirect, stdout)
 	if err != nil {
 		fmt.Fprintf(stderr, "errfmt: %v\n", err)
 		return 2
@@ -36,12 +37,12 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	return code
 }
 
-func run(patterns []string, write bool, stdout io.Writer) (int, error) {
+func run(patterns []string, write, wrapDirect bool, stdout io.Writer) (int, error) {
 	sources, err := loadSources(patterns)
 	if err != nil {
 		return 2, err
 	}
-	plans, err := planSources(sources)
+	plans, err := planSources(sources, wrapDirect)
 	if err != nil {
 		return 2, err
 	}

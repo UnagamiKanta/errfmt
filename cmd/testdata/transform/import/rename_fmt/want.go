@@ -6,6 +6,6 @@ func F(err error) error {
 	_ = errfmtstd.Sprint(err)
 	fmt := 0
 	_ = fmt
-	if err != nil { return errfmtstd.Errorf("F: %v", err) }
+	if err != nil { return errfmtstd.Errorf("F: %w", err) }
 	return nil
 }

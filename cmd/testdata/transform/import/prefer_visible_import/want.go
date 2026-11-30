@@ -8,6 +8,6 @@ func F(err error) error {
 	_ = second.Sprint(err)
 	first := 0
 	_ = first
-	if err != nil { return second.Errorf("F: %v", err) }
+	if err != nil { return second.Errorf("F: %w", err) }
 	return nil
 }

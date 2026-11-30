@@ -55,11 +55,11 @@ func (r *Repository) FindUser(id string) (*User, error) {
 }
 ```
 
-Running `-w` rewrites the error branch as shown below and adds the standard library’s `fmt` import if needed.
+With the default options, errfmt preserves this direct return. Running `errfmt -w -wrap-direct` rewrites the error branch as shown below and adds the standard library’s `fmt` import if needed.
 
 ```go
 if err != nil {
-    return nil, fmt.Errorf("Repository.FindUser: %v", err)
+    return nil, fmt.Errorf("Repository.FindUser: %w", err)
 }
 ```
 
@@ -68,8 +68,9 @@ For methods on structs, the prefix is `TypeName.MethodName` for both value and p
 ### What gets formatted
 
 - errfmt looks for named functions and methods whose final result is an `error`. The body of the `if err != nil` branch must consist of a single `return`, and its last expression must return the same error variable or pass it to a matching `fmt.Errorf` call.
-- A `fmt.Errorf` call matches when it uses a string literal containing exactly one unmodified `%v` or `%w` verb and the error variable is its only formatting argument. errfmt replaces the original message text and keeps the verb. For example, `fmt.Errorf("lookup failed: %w", err)` becomes `fmt.Errorf("Repository.FindUser: %w", err)`.
-- Rewriting a direct return with `%v` creates a new error. This can change the results of equality comparisons and type assertions. If callers need to reach the original error with `errors.Is` or `errors.As`, write `fmt.Errorf("%w", err)` before running errfmt.
+- A `fmt.Errorf` call matches when it uses a string literal containing exactly one unmodified `%v` or `%w` verb and the error variable is its only formatting argument. errfmt replaces the original message text and uses `%w` for both input verbs. For example, `fmt.Errorf("lookup failed: %v", err)` becomes `fmt.Errorf("Repository.FindUser: %w", err)`.
+- Converting an existing `%v` to `%w` exposes the cause to callers using `errors.Is` or `errors.As`.
+- Add `-wrap-direct` to either `-check` or `-w` to include direct error returns. The wrapper preserves the cause for `errors.Is` and `errors.As`, but changes the returned value and its concrete type. Keep direct returns for APIs that require an exact error value, such as `io.Reader` returning `io.EOF`.
 
 ## Development
 

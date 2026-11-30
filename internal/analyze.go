@@ -16,7 +16,7 @@ type candidate struct {
 	format  string
 }
 
-func candidates(file typedFile) []candidate {
+func candidates(file typedFile, wrapDirect bool) []candidate {
 	info := file.pkg.TypesInfo
 	var found []candidate
 	for _, decl := range file.file.Decls {
@@ -29,13 +29,13 @@ func candidates(file typedFile) []candidate {
 		if results.Len() == 0 || !types.Identical(results.At(results.Len()-1).Type(), errorType) {
 			continue
 		}
-		prefix := functionPrefix(fn.Name.Name, signature)
+		format := strconv.Quote(functionPrefix(fn.Name.Name, signature) + ": %w")
 		ast.Inspect(fn.Body, func(node ast.Node) bool {
 			switch node := node.(type) {
 			case *ast.FuncLit:
 				return false
 			case *ast.IfStmt:
-				if match, ok := matchReturn(info, prefix, node); ok {
+				if match, ok := matchReturn(info, format, node, wrapDirect); ok {
 					found = append(found, match)
 				}
 			}
@@ -66,7 +66,7 @@ func functionPrefix(name string, signature *types.Signature) string {
 	return name
 }
 
-func matchReturn(info *types.Info, prefix string, stmt *ast.IfStmt) (candidate, bool) {
+func matchReturn(info *types.Info, format string, stmt *ast.IfStmt, wrapDirect bool) (candidate, bool) {
 	if len(stmt.Body.List) != 1 {
 		return candidate{}, false
 	}
@@ -85,8 +85,8 @@ func matchReturn(info *types.Info, prefix string, stmt *ast.IfStmt) (candidate, 
 
 	switch value := ast.Unparen(ret.Results[len(ret.Results)-1]).(type) {
 	case *ast.Ident:
-		if info.Uses[value] == variable {
-			return candidate{id: value, format: strconv.Quote(prefix + ": %v")}, true
+		if wrapDirect && info.Uses[value] == variable {
+			return candidate{id: value, format: format}, true
 		}
 	case *ast.CallExpr:
 		if len(value.Args) != 2 || value.Ellipsis.IsValid() || usedIdent(info, value.Args[1]) != variable || !isErrorf(info, value.Fun) {
@@ -96,11 +96,9 @@ func matchReturn(info *types.Info, prefix string, stmt *ast.IfStmt) (candidate, 
 		if !ok || literal.Kind != token.STRING {
 			return candidate{}, false
 		}
-		format, err := strconv.Unquote(literal.Value)
-		if err == nil {
-			if verb := formatVerb(format); verb != 0 {
-				return candidate{literal: literal, format: strconv.Quote(prefix + ": %" + string(verb))}, true
-			}
+		original, err := strconv.Unquote(literal.Value)
+		if err == nil && supportedFormat(original) {
+			return candidate{literal: literal, format: format}, true
 		}
 	}
 	return candidate{}, false
@@ -126,26 +124,26 @@ func isErrorf(info *types.Info, expr ast.Expr) bool {
 	return ok && fn.Name() == "Errorf" && fn.Pkg() != nil && fn.Pkg().Path() == "fmt" && fn.Pkg().Scope().Lookup("Errorf") == fn
 }
 
-func formatVerb(format string) byte {
-	var verb byte
+func supportedFormat(format string) bool {
+	hasVerb := false
 	for i := 0; i < len(format); i++ {
 		if format[i] != '%' {
 			continue
 		}
 		i++
 		if i == len(format) {
-			return 0
+			return false
 		}
 		switch format[i] {
 		case '%':
 		case 'v', 'w':
-			if verb != 0 {
-				return 0
+			if hasVerb {
+				return false
 			}
-			verb = format[i]
+			hasVerb = true
 		default:
-			return 0
+			return false
 		}
 	}
-	return verb
+	return hasVerb
 }

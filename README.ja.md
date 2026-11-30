@@ -55,11 +55,11 @@ func (r *Repository) FindUser(id string) (*User, error) {
 }
 ```
 
-`-w` を実行すると、エラー分岐が次のように変わります。必要に応じて標準ライブラリの `fmt` がインポートされます。
+既定ではこの直接返却を維持します。`errfmt -w -wrap-direct` を実行すると、エラー分岐が次のように変わります。必要に応じて標準ライブラリの `fmt` がインポートされます。
 
 ```go
 if err != nil {
-    return nil, fmt.Errorf("Repository.FindUser: %v", err)
+    return nil, fmt.Errorf("Repository.FindUser: %w", err)
 }
 ```
 
@@ -68,8 +68,9 @@ if err != nil {
 ### 整形対象とエラーの扱い
 
 - 最後の戻り値が `error` の名前付き関数・メソッドで、`if err != nil` の本体が単一の `return` であり、最後の返却式が条件と同じエラー変数か、対応する `fmt.Errorf` 呼び出しの場合に整形します。
-- 既存の `fmt.Errorf` は、書式文字列のリテラルに修飾なしの `%v` または `%w` が一つあり、そのエラー変数だけを書式引数に取る場合が対象です。元の文言は接頭辞に置き換わり、動詞は維持されます。たとえば `fmt.Errorf("lookup failed: %w", err)` は `fmt.Errorf("Repository.FindUser: %w", err)` になります。
-- エラーの直接返却は `%v` を使って新しいエラーを作るため、元のエラーとの直接比較や型アサーションの結果が変わり得ます。`errors.Is` や `errors.As` で原因をたどる必要がある箇所では、整形前に `fmt.Errorf("%w", err)` を使ってください。
+- 既存の `fmt.Errorf` は、書式文字列のリテラルに修飾なしの `%v` または `%w` が一つあり、そのエラー変数だけを書式引数に取る場合が対象です。元の文言は接頭辞に置き換わり、動詞はどちらも `%w` に統一されます。たとえば `fmt.Errorf("lookup failed: %v", err)` は `fmt.Errorf("Repository.FindUser: %w", err)` になります。
+- 既存の `%v` を `%w` に変換すると、呼び出し元は `errors.Is` や `errors.As` で原因をたどれるようになります。
+- `-check` または `-w` に `-wrap-direct` を付けると、直接返却も整形対象になります。`errors.Is` と `errors.As` で原因をたどれますが、返す値とその具象型が変わります。`io.Reader` の `io.EOF` のように特定の値をそのまま返す必要がある場合は、直接返却を維持してください。
 
 ## 開発
 

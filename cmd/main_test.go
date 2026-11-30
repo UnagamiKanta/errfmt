@@ -23,6 +23,7 @@ func TestCLI(t *testing.T) {
 		run  func(*testing.T, string)
 	}{
 		{"transformations", testTransformations},
+		{"default_preserves_direct_returns", testDefaultPreservesDirectReturns},
 		{"check_write_check", testCheckWriteCheck},
 		{"errors_prevent_any_write", testErrorsPreventAnyWrite},
 		{"dependencies_and_vendor", testDependenciesAndVendor},

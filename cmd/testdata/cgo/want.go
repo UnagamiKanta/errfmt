@@ -6,6 +6,6 @@ import "fmt"
 import "C"
 
 func F(err error) (int, error) {
-	if err != nil { return int(C.four()), fmt.Errorf("F: %v", err) }
+	if err != nil { return int(C.four()), fmt.Errorf("F: %w", err) }
 	return 0, nil
 }

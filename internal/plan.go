@@ -24,11 +24,11 @@ type filePlan struct {
 	edits             []edit
 }
 
-func planSources(sources map[string]*sourceFile) ([]filePlan, error) {
+func planSources(sources map[string]*sourceFile, wrapDirect bool) ([]filePlan, error) {
 	var plans []filePlan
 	for _, path := range slices.Sorted(maps.Keys(sources)) {
 		src := sources[path]
-		edits := editsForSource(src)
+		edits := editsForSource(src, wrapDirect)
 		if len(edits) == 0 {
 			continue
 		}
@@ -41,7 +41,7 @@ func planSources(sources map[string]*sourceFile) ([]filePlan, error) {
 	return plans, nil
 }
 
-func editsForSource(src *sourceFile) []edit {
+func editsForSource(src *sourceFile, wrapDirect bool) []edit {
 	file := src.variants[0].file
 	var imports []*ast.ImportSpec
 	for _, spec := range file.Imports {
@@ -60,7 +60,7 @@ func editsForSource(src *sourceFile) []edit {
 	var direct []directReturn
 	needsNewName := false
 	for _, variant := range src.variants {
-		for _, match := range candidates(variant) {
+		for _, match := range candidates(variant, wrapDirect) {
 			if match.id != nil {
 				callee := visibleErrorf(variant, imports, match.id.Pos())
 				direct = append(direct, directReturn{match.id, variant.pos, match.format, callee})
