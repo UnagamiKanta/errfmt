@@ -9,7 +9,7 @@ errfmt is a command-line tool that standardizes Go error messages by prefixing t
 Install errfmt with Go. The minimum supported Go version is listed in [go.mod](go.mod).
 
 ```sh
-go install github.com/UnagamiKanta/errfmt/cmd/errfmt@latest
+go install github.com/UnagamiKanta/errfmt@latest
 ```
 
 Make sure the install directory is on your `PATH`. It is set by `GOBIN` and defaults to `$(go env GOPATH)/bin` when unset.
@@ -36,7 +36,7 @@ Specify exactly one of `-check` and `-w`. Positional arguments are Go package pa
 To use the same errfmt version locally and in CI, add it as a tool dependency from your module directory.
 
 ```sh
-go get -tool github.com/UnagamiKanta/errfmt/cmd/errfmt@latest
+go get -tool github.com/UnagamiKanta/errfmt@latest
 go tool errfmt -check ./...
 go tool errfmt -w ./...
 ```

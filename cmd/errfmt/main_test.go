@@ -13,7 +13,7 @@ import (
 
 func TestCLI(t *testing.T) {
 	bin := filepath.Join(t.TempDir(), "errfmt")
-	build := exec.Command("go", "build", "-o", bin, ".")
+	build := exec.Command("go", "build", "-o", bin, "github.com/UnagamiKanta/errfmt")
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build errfmt: %v\n%s", err, out)
 	}

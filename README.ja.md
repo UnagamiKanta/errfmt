@@ -9,7 +9,7 @@ errfmt は、Go のエラー返却に関数名やメソッド名を付け、エ�
 `go install` で errfmt をインストールします。最低対応の Go バージョンは [go.mod](go.mod) に記載しています。
 
 ```sh
-go install github.com/UnagamiKanta/errfmt/cmd/errfmt@latest
+go install github.com/UnagamiKanta/errfmt@latest
 ```
 
 インストール先を `PATH` に含めてください。インストール先は `GOBIN` で指定でき、未設定の場合は通常 `$(go env GOPATH)/bin` です。
@@ -36,7 +36,7 @@ errfmt -w ./...      # ソースファイルに変更を適用
 ローカルと CI で同じバージョンを使うには、対象モジュールのディレクトリで errfmt をツール依存関係に追加します。
 
 ```sh
-go get -tool github.com/UnagamiKanta/errfmt/cmd/errfmt@latest
+go get -tool github.com/UnagamiKanta/errfmt@latest
 go tool errfmt -check ./...
 go tool errfmt -w ./...
 ```
