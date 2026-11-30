@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 
-	"github.com/UnagamiKanta/errfmt/internal/errfmt"
+	"github.com/UnagamiKanta/errfmt/internal"
 )
 
 func main() {
