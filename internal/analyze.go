@@ -5,6 +5,7 @@ import (
 	"go/token"
 	"go/types"
 	"strconv"
+	"strings"
 )
 
 var errorType = types.Universe.Lookup("error").Type()
@@ -28,13 +29,13 @@ func findCandidates(info *types.Info, file *ast.File, wrapDirect bool) []candida
 		if results.Len() == 0 || !types.Identical(results.At(results.Len()-1).Type(), errorType) {
 			continue
 		}
-		format := strconv.Quote(functionPrefix(fn.Name.Name, signature) + ": %w")
+		prefix := functionPrefix(fn.Name.Name, signature)
 		ast.Inspect(fn.Body, func(node ast.Node) bool {
 			switch node := node.(type) {
 			case *ast.FuncLit:
 				return false
 			case *ast.IfStmt:
-				if match, ok := matchReturn(info, format, node, wrapDirect); ok {
+				if match, ok := matchReturn(info, prefix, node, wrapDirect); ok {
 					found = append(found, match)
 				}
 			}
@@ -65,7 +66,7 @@ func functionPrefix(name string, signature *types.Signature) string {
 	return name
 }
 
-func matchReturn(info *types.Info, format string, stmt *ast.IfStmt, wrapDirect bool) (candidate, bool) {
+func matchReturn(info *types.Info, prefix string, stmt *ast.IfStmt, wrapDirect bool) (candidate, bool) {
 	if len(stmt.Body.List) != 1 {
 		return candidate{}, false
 	}
@@ -85,7 +86,7 @@ func matchReturn(info *types.Info, format string, stmt *ast.IfStmt, wrapDirect b
 	switch value := ast.Unparen(ret.Results[len(ret.Results)-1]).(type) {
 	case *ast.Ident:
 		if wrapDirect && info.Uses[value] == variable {
-			return candidate{id: value, format: format}, true
+			return candidate{id: value, format: strconv.Quote(prefix + ": %w")}, true
 		}
 	case *ast.CallExpr:
 		if len(value.Args) != 2 || value.Ellipsis.IsValid() || usedIdent(info, value.Args[1]) != variable || !isErrorf(info, value.Fun) {
@@ -97,7 +98,7 @@ func matchReturn(info *types.Info, format string, stmt *ast.IfStmt, wrapDirect b
 		}
 		original, err := strconv.Unquote(literal.Value)
 		if err == nil && supportedFormat(original) {
-			return candidate{literal: literal, format: format}, true
+			return candidate{literal: literal, format: strconv.Quote(prefixedFormat(prefix, original))}, true
 		}
 	}
 	return candidate{}, false
@@ -145,4 +146,33 @@ func supportedFormat(format string) bool {
 		}
 	}
 	return hasVerb
+}
+
+// prefixedFormat puts prefix in front of the original message so that its
+// wording is kept, and makes the error verb %w. A message that already starts
+// with the prefix is not prefixed again, and one that starts with only the
+// function name gets the full prefix.
+func prefixedFormat(prefix, original string) string {
+	bare := prefix[strings.LastIndex(prefix, ".")+1:]
+	switch {
+	case strings.HasPrefix(original, prefix+":"):
+	case strings.HasPrefix(original, bare+":"):
+		original = prefix + original[len(bare):]
+	default:
+		original = prefix + ": " + original
+	}
+	var b strings.Builder
+	for i := 0; i < len(original); i++ {
+		b.WriteByte(original[i])
+		if original[i] != '%' {
+			continue
+		}
+		i++
+		if original[i] == 'v' {
+			b.WriteByte('w')
+		} else {
+			b.WriteByte(original[i])
+		}
+	}
+	return b.String()
 }
