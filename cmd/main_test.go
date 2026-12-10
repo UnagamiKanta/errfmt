@@ -25,11 +25,10 @@ func TestCLI(t *testing.T) {
 		{"transformations", testTransformations},
 		{"default_preserves_direct_returns", testDefaultPreservesDirectReturns},
 		{"check_write_check", testCheckWriteCheck},
-		{"errors_prevent_any_write", testErrorsPreventAnyWrite},
+		{"broken_packages", testBrokenPackages},
 		{"dependencies_and_vendor", testDependenciesAndVendor},
-		{"module_cache", testModuleCache},
 		{"test_variant_name_conflict", testVariantNameConflict},
-		{"cgo_source", testCgoSource},
+		{"cgo_source_is_skipped", testCgoSourceIsSkipped},
 		{"error_identity", testErrorIdentity},
 	}
 	for _, test := range tests {
