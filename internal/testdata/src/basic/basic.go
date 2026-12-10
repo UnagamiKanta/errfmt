@@ -10,7 +10,7 @@ type Repository struct{}
 func (r *Repository) FindUser(id string) (*int, error) {
 	user, err := r.lookup(id)
 	if err != nil {
-		return nil, fmt.Errorf("lookup failed: %v", err) // want `error message should be "Repository.FindUser: %w"`
+		return nil, fmt.Errorf("lookup failed: %v", err) // want `error message should be "Repository.FindUser: lookup failed: %w"`
 	}
 	return user, nil
 }
@@ -28,7 +28,7 @@ func (r *Repository) lookup(id string) (*int, error) { return nil, nil }
 func Plain() error {
 	err := errors.New("x")
 	if err != nil {
-		return fmt.Errorf("x: %w", err) // want `error message should be "Plain: %w"`
+		return fmt.Errorf("x: %w", err) // want `error message should be "Plain: x: %w"`
 	}
 	return nil
 }
@@ -64,7 +64,7 @@ func Direct() error {
 func Raw() error {
 	err := errors.New("x")
 	if err != nil {
-		return fmt.Errorf(`raw: %v`, err) // want `error message should be "Raw: %w"`
+		return fmt.Errorf(`raw: %v`, err) // want `error message should be "Raw: raw: %w"`
 	}
 	return nil
 }
@@ -72,7 +72,23 @@ func Raw() error {
 func Percent() error {
 	err := errors.New("x")
 	if err != nil {
-		return fmt.Errorf("100%% failed: %w", err) // want `error message should be "Percent: %w"`
+		return fmt.Errorf("100%% failed: %w", err) // want `error message should be "Percent: 100%% failed: %w"`
+	}
+	return nil
+}
+
+func PrefixedV() error {
+	err := errors.New("x")
+	if err != nil {
+		return fmt.Errorf("PrefixedV: x: %v", err) // want `error message should be "PrefixedV: x: %w"`
+	}
+	return nil
+}
+
+func PrefixedW() error {
+	err := errors.New("x")
+	if err != nil {
+		return fmt.Errorf("PrefixedW: x: %w", err)
 	}
 	return nil
 }

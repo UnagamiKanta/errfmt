@@ -17,7 +17,7 @@ func (r UserRepo) FindUser(err error) error {
 
 func (r *UserRepo) lookupUser(err error) error {
 	if err != nil {
-		return fmt.Errorf("UserRepo.lookupUser: %w", err)
+		return fmt.Errorf("UserRepo.lookupUser: repo.FindUser: %w", err)
 	}
 	return nil
 }
@@ -38,7 +38,7 @@ func (s *Store[T]) get(err error) error {
 
 func (IDs) FindUser(err error) error {
 	if err != nil {
-		return fmt.Errorf("FindUser: %w", err)
+		return fmt.Errorf("FindUser: old context: %w", err)
 	}
 	return nil
 }

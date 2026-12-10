@@ -18,7 +18,7 @@ func TestIdentity(t *testing.T) {
 		want string
 	}{
 		{"Formatted", Formatted(cause), "Formatted: cause"},
-		{"Wrapped", Wrapped(cause), "Wrapped: cause"},
+		{"Wrapped", Wrapped(cause), "Wrapped: old: cause"},
 		{"Direct", direct, directMessage},
 	} {
 		t.Run(test.name, func(t *testing.T) {
