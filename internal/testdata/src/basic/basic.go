@@ -64,7 +64,7 @@ func Direct() error {
 func Raw() error {
 	err := errors.New("x")
 	if err != nil {
-		return fmt.Errorf(`raw: %v`, err) // want `error message should be "Raw: raw: %w"`
+		return fmt.Errorf(`old: %v`, err) // want `error message should be "Raw: old: %w"`
 	}
 	return nil
 }
@@ -89,6 +89,32 @@ func PrefixedW() error {
 	err := errors.New("x")
 	if err != nil {
 		return fmt.Errorf("PrefixedW: x: %w", err)
+	}
+	return nil
+}
+
+func Separator() error {
+	err := errors.New("x")
+	if err != nil {
+		return fmt.Errorf(": %w", err) // want `error message should be "Separator: %w"`
+	}
+	return nil
+}
+
+func Spaced() error {
+	err := errors.New("x")
+	if err != nil {
+		return fmt.Errorf("Spaced failed: %w", err) // want `error message should be "Spaced: failed: %w"`
+	}
+	return nil
+}
+
+type Cache struct{}
+
+func (c *Cache) Load() error {
+	err := errors.New("x")
+	if err != nil {
+		return fmt.Errorf("cache.Load: x: %w", err)
 	}
 	return nil
 }

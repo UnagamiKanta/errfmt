@@ -151,11 +151,17 @@ func supportedFormat(format string) bool {
 // prefixedFormat puts prefix in front of the original message so that its
 // wording is kept, and makes the error verb %w. A message that already starts
 // with the prefix is not prefixed again, and one that starts with only the
-// function name gets the full prefix.
+// function name gets the full prefix. A message that holds only the verb and
+// separators is treated as having no text.
 func prefixedFormat(prefix, original string) string {
+	if strings.Trim(original, ": ") == "%v" || strings.Trim(original, ": ") == "%w" {
+		original = "%w"
+	}
 	bare := prefix[strings.LastIndex(prefix, ".")+1:]
 	switch {
-	case strings.HasPrefix(original, prefix+":"):
+	case hasPrefixFold(original, prefix+":"):
+	case hasPrefixFold(original, prefix+" "):
+		original = prefix + ":" + original[len(prefix):]
 	case strings.HasPrefix(original, bare+":"):
 		original = prefix + original[len(bare):]
 	default:
@@ -175,4 +181,10 @@ func prefixedFormat(prefix, original string) string {
 		}
 	}
 	return b.String()
+}
+
+// hasPrefixFold reports whether s starts with prefix, ignoring the case of the
+// first letter, so that a type name written in lower camel case still counts.
+func hasPrefixFold(s, prefix string) bool {
+	return len(s) >= len(prefix) && strings.EqualFold(s[:1], prefix[:1]) && s[1:len(prefix)] == prefix[1:]
 }
