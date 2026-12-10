@@ -16,10 +16,6 @@ type candidate struct {
 	format  string
 }
 
-func candidates(file typedFile, wrapDirect bool) []candidate {
-	return findCandidates(file.pkg.TypesInfo, file.file, wrapDirect)
-}
-
 func findCandidates(info *types.Info, file *ast.File, wrapDirect bool) []candidate {
 	var found []candidate
 	for _, decl := range file.Decls {

@@ -4,8 +4,11 @@ import (
 	"bytes"
 	"fmt"
 	"go/ast"
+	"go/parser"
 	"go/token"
 	"go/types"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -88,7 +91,7 @@ func reportDirects(pass *analysis.Pass, file *ast.File, matches []candidate) err
 	var importEdits []analysis.TextEdit
 	newCallee := ""
 	if needsNewName {
-		name := availableName(file, []*types.Scope{pass.Pkg.Scope(), pass.TypesInfo.Scopes[file]})
+		name := availableName(file, []*types.Scope{pass.Pkg.Scope(), pass.TypesInfo.Scopes[file]}, siblingTestNames(pass.Fset, file))
 		newCallee = name + ".Errorf"
 		var err error
 		if importEdits, err = importFix(pass, file, imports, name); err != nil {
@@ -205,4 +208,106 @@ func renameUsesEdits(info *types.Info, file *ast.File, spec *ast.ImportSpec, nam
 		}
 	}
 	return edits
+}
+
+func importName(spec *ast.ImportSpec) string {
+	if spec != nil && spec.Name != nil {
+		return spec.Name.Name
+	}
+	return "fmt"
+}
+
+func visibleErrorf(info *types.Info, file *ast.File, imports []*ast.ImportSpec, pos token.Pos) string {
+	if len(imports) == 0 {
+		return ""
+	}
+	scope := info.Scopes[file].Innermost(pos)
+	for _, spec := range imports {
+		imported := info.PkgNameOf(spec)
+		switch name := importName(spec); name {
+		case ".":
+			_, obj := scope.LookupParent("Errorf", pos)
+			if obj == imported.Imported().Scope().Lookup("Errorf") {
+				return "Errorf"
+			}
+		case "_":
+		default:
+			_, obj := scope.LookupParent(name, pos)
+			if obj == imported {
+				return name + ".Errorf"
+			}
+		}
+	}
+	return ""
+}
+
+func availableName(file *ast.File, scopes []*types.Scope, reserved []string) string {
+	used := make(map[string]bool)
+	for _, name := range reserved {
+		used[name] = true
+	}
+	ast.Inspect(file, func(node ast.Node) bool {
+		if id, ok := node.(*ast.Ident); ok {
+			used[id.Name] = true
+		}
+		return true
+	})
+	for _, scope := range scopes {
+		for _, name := range scope.Names() {
+			used[name] = true
+		}
+	}
+	for i := 0; ; i++ {
+		name := "fmt"
+		if i == 1 {
+			name = "errfmtstd"
+		} else if i > 1 {
+			name = "errfmtstd" + strconv.Itoa(i)
+		}
+		if !used[name] {
+			return name
+		}
+	}
+}
+
+// siblingTestNames returns the top-level names declared in the _test.go files
+// next to file. Their package is analyzed in a separate pass, so a name chosen
+// here must not collide with them, or the two passes would pick different
+// import names and their fixes would conflict.
+func siblingTestNames(fset *token.FileSet, file *ast.File) []string {
+	dir := filepath.Dir(fset.File(file.Pos()).Name())
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil
+	}
+	var names []string
+	for _, entry := range entries {
+		if !strings.HasSuffix(entry.Name(), "_test.go") {
+			continue
+		}
+		parsed, err := parser.ParseFile(token.NewFileSet(), filepath.Join(dir, entry.Name()), nil, parser.SkipObjectResolution)
+		if err != nil {
+			continue
+		}
+		for _, decl := range parsed.Decls {
+			switch decl := decl.(type) {
+			case *ast.FuncDecl:
+				if decl.Recv == nil {
+					names = append(names, decl.Name.Name)
+				}
+			case *ast.GenDecl:
+				for _, spec := range decl.Specs {
+					switch spec := spec.(type) {
+					case *ast.ValueSpec:
+						for _, id := range spec.Names {
+							names = append(names, id.Name)
+						}
+					case *ast.TypeSpec:
+						names = append(names, spec.Name.Name)
+					}
+				}
+			}
+		}
+	}
+	return names
 }

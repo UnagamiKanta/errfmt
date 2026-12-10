@@ -2,6 +2,7 @@ package main_test
 
 import (
 	"errors"
+	"go/format"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -31,23 +32,26 @@ func testTransformations(t *testing.T, bin string) {
 		input := read(t, caseDir, "input.go")
 		write(t, dir, filepath.Join(name, "input.go"), input)
 
-		// Cases without want.go must remain byte-for-byte unchanged.
+		// Cases without want.go must remain byte-for-byte unchanged. The driver
+		// gofmts files it rewrites, so expected outputs are formatted too.
 		want, err := os.ReadFile(filepath.Join(caseDir, "want.go"))
 		if errors.Is(err, os.ErrNotExist) {
 			want = []byte(input)
 		} else if err != nil {
 			t.Fatal(err)
+		} else if want, err = format.Source(want); err != nil {
+			t.Fatal(err)
 		}
 		fixtures = append(fixtures, fixture{name, string(want)})
 	}
 
-	run(t, bin, dir, 0, "-w", "-wrap-direct", "./...")
+	run(t, bin, dir, 0, "-fix", "-wrap-direct", "./...")
 	for _, fixture := range fixtures {
 		t.Run(filepath.ToSlash(fixture.name), func(t *testing.T) {
 			assertFile(t, dir, filepath.Join(fixture.name, "input.go"), fixture.want)
 		})
 	}
-	run(t, bin, dir, 0, "-check", "-wrap-direct", "./...")
+	run(t, bin, dir, 0, "-wrap-direct", "./...")
 }
 
 func testDefaultPreservesDirectReturns(t *testing.T, bin string) {
@@ -57,10 +61,10 @@ func testDefaultPreservesDirectReturns(t *testing.T, bin string) {
 		input := read(t, filepath.Join("testdata/transform", fixture), "input.go")
 		write(t, dir, filepath.Join(fixture, "input.go"), input)
 	}
-	for _, mode := range []string{"-check", "-w"} {
-		stdout, stderr := run(t, bin, dir, 0, mode, "./...")
+	for _, mode := range [][]string{{"./..."}, {"-fix", "./..."}} {
+		stdout, stderr := run(t, bin, dir, 0, mode...)
 		if stdout != "" || stderr != "" {
-			t.Fatalf("%s produced output: %q %q", mode, stdout, stderr)
+			t.Fatalf("%v produced output: %q %q", mode, stdout, stderr)
 		}
 		for _, fixture := range fixtures {
 			input := read(t, filepath.Join("testdata/transform", fixture), "input.go")
@@ -83,9 +87,9 @@ func testErrorIdentity(t *testing.T, bin string) {
 			write(t, dir, "source.go", read(t, "testdata/error_identity", "source.go"))
 			write(t, dir, "source_test.go", read(t, "testdata/error_identity", "source_test.go"))
 			write(t, dir, "expectation_test.go", "package example\nconst directMessage = "+strconv.Quote(test.directMessage)+"\n")
-			run(t, bin, dir, 1, append([]string{"-check"}, test.options...)...)
-			run(t, bin, dir, 0, append([]string{"-w"}, test.options...)...)
-			run(t, bin, dir, 0, append([]string{"-check"}, test.options...)...)
+			run(t, bin, dir, 3, append(append([]string(nil), test.options...), ".")...)
+			run(t, bin, dir, 0, append(append([]string{"-fix"}, test.options...), ".")...)
+			run(t, bin, dir, 0, append(append([]string(nil), test.options...), ".")...)
 			cmd := exec.Command("go", "test", ".")
 			cmd.Dir = dir
 			cmd.Env = moduleEnv()

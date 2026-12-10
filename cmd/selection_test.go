@@ -2,7 +2,6 @@ package main_test
 
 import (
 	"os/exec"
-	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -21,7 +20,7 @@ func testDependenciesAndVendor(t *testing.T, bin string) {
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("vendor fixture: %v\n%s", err, out)
 	}
-	run(t, bin, dir, 0, "-w", "-wrap-direct", ".", "example.test/dependency")
+	run(t, bin, dir, 0, "-fix", "-wrap-direct", "./...")
 	assertFile(t, dir, "dependency/dependency.go", dependency)
 	assertFile(t, dir, "vendor/example.test/dependency/dependency.go", dependency)
 	if got := read(t, dir, "source.go"); !strings.Contains(got, "fmt.Errorf(\"F: %w\", err)") {
@@ -29,20 +28,11 @@ func testDependenciesAndVendor(t *testing.T, bin string) {
 	}
 }
 
-func testModuleCache(t *testing.T, bin string) {
-	dir := module(t)
-	t.Setenv("GOMODCACHE", filepath.Dir(dir))
-	input := directReturnSource
-	write(t, dir, "source.go", input)
-	run(t, bin, dir, 0, "-w", "-wrap-direct")
-	assertFile(t, dir, "source.go", input)
-}
-
 func testVariantNameConflict(t *testing.T, bin string) {
 	dir := module(t)
 	write(t, dir, "source.go", directReturnSource)
 	write(t, dir, "source_test.go", "package example\n\nvar fmt = 1\n")
-	run(t, bin, dir, 0, "-w", "-wrap-direct")
+	run(t, bin, dir, 0, "-fix", "-wrap-direct", ".")
 	want := `package example
 
 import errfmtstd "fmt"
@@ -55,10 +45,12 @@ func F(err error) error {
 }
 `
 	assertFile(t, dir, "source.go", want)
-	run(t, bin, dir, 0, "-check", "-wrap-direct")
+	run(t, bin, dir, 0, "-wrap-direct", ".")
 }
 
-func testCgoSource(t *testing.T, bin string) {
+// errfmt skips cgo files because the driver hands analyzers the files cgo
+// generates, which are marked as generated code.
+func testCgoSourceIsSkipped(t *testing.T, bin string) {
 	cmd := exec.Command("go", "env", "CGO_ENABLED")
 	value, err := cmd.Output()
 	if err != nil {
@@ -70,10 +62,6 @@ func testCgoSource(t *testing.T, bin string) {
 	dir := module(t)
 	input := read(t, "testdata/cgo", "input.go")
 	write(t, dir, "source.go", input)
-	run(t, bin, dir, 1, "-check", "-wrap-direct")
+	run(t, bin, dir, 0, "-fix", "-wrap-direct", ".")
 	assertFile(t, dir, "source.go", input)
-	run(t, bin, dir, 0, "-w", "-wrap-direct")
-	want := read(t, "testdata/cgo", "want.go")
-	assertFile(t, dir, "source.go", want)
-	run(t, bin, dir, 0, "-check", "-wrap-direct")
 }

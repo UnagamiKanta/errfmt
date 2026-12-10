@@ -1,11 +1,11 @@
 package main
 
 import (
-	"os"
+	"golang.org/x/tools/go/analysis/singlechecker"
 
-	"github.com/UnagamiKanta/errfmt/internal"
+	errfmt "github.com/UnagamiKanta/errfmt/internal"
 )
 
 func main() {
-	os.Exit(errfmt.Run(os.Args[1:], os.Stdout, os.Stderr))
+	singlechecker.Main(errfmt.Analyzer)
 }
