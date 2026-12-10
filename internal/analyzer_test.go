@@ -9,7 +9,7 @@ import (
 )
 
 func TestAnalyzer(t *testing.T) {
-	analysistest.Run(t, analysistest.TestData(), errfmt.Analyzer, "basic", "generated")
+	analysistest.RunWithSuggestedFixes(t, analysistest.TestData(), errfmt.Analyzer, "basic", "generated")
 }
 
 func TestAnalyzerWrapDirect(t *testing.T) {

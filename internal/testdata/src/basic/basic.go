@@ -60,3 +60,19 @@ func Direct() error {
 	}
 	return nil
 }
+
+func Raw() error {
+	err := errors.New("x")
+	if err != nil {
+		return fmt.Errorf(`raw: %v`, err) // want `error message should be "Raw: %w"`
+	}
+	return nil
+}
+
+func Percent() error {
+	err := errors.New("x")
+	if err != nil {
+		return fmt.Errorf("100%% failed: %w", err) // want `error message should be "Percent: %w"`
+	}
+	return nil
+}

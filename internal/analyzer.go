@@ -39,6 +39,14 @@ func runAnalyzer(pass *analysis.Pass) (any, error) {
 					Pos:     match.literal.Pos(),
 					End:     match.literal.End(),
 					Message: fmt.Sprintf("error message should be %s", match.format),
+					SuggestedFixes: []analysis.SuggestedFix{{
+						Message: "Replace the message with " + match.format,
+						TextEdits: []analysis.TextEdit{{
+							Pos:     match.literal.Pos(),
+							End:     match.literal.End(),
+							NewText: []byte(match.format),
+						}},
+					}},
 				})
 			}
 		}
