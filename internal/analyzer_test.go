@@ -17,5 +17,5 @@ func TestAnalyzerWrapDirect(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { errfmt.Analyzer.Flags.Set("wrap-direct", "false") })
-	analysistest.Run(t, analysistest.TestData(), errfmt.Analyzer, "direct")
+	analysistest.RunWithSuggestedFixes(t, analysistest.TestData(), errfmt.Analyzer, "direct", "nofmt", "alias", "blank", "dot", "shadow")
 }

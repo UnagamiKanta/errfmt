@@ -1,6 +1,9 @@
 package direct
 
-import "errors"
+import (
+	"errors"
+	"fmt"
+)
 
 func Direct() error {
 	err := errors.New("x")
@@ -9,3 +12,5 @@ func Direct() error {
 	}
 	return nil
 }
+
+func Use() string { return fmt.Sprint(1) }

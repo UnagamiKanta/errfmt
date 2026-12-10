@@ -62,7 +62,7 @@ func editsForSource(src *sourceFile, wrapDirect bool) []edit {
 	for _, variant := range src.variants {
 		for _, match := range candidates(variant, wrapDirect) {
 			if match.id != nil {
-				callee := visibleErrorf(variant, imports, match.id.Pos())
+				callee := visibleErrorf(variant.pkg.TypesInfo, variant.file, imports, match.id.Pos())
 				direct = append(direct, directReturn{match.id, variant.pos, match.format, callee})
 				needsNewName = needsNewName || callee == ""
 				continue
@@ -76,7 +76,11 @@ func editsForSource(src *sourceFile, wrapDirect bool) []edit {
 
 	var newCallee string
 	if needsNewName {
-		name := availableName(src.variants)
+		var scopes []*types.Scope
+		for _, variant := range src.variants {
+			scopes = append(scopes, variant.pkg.Types.Scope(), variant.pkg.TypesInfo.Scopes[variant.file])
+		}
+		name := availableName(src.variants[0].file, scopes)
 		newCallee = name + ".Errorf"
 		pos := src.variants[0].pos
 		if len(imports) == 0 {
@@ -118,12 +122,11 @@ func importName(spec *ast.ImportSpec) string {
 	return "fmt"
 }
 
-func visibleErrorf(file typedFile, imports []*ast.ImportSpec, pos token.Pos) string {
+func visibleErrorf(info *types.Info, file *ast.File, imports []*ast.ImportSpec, pos token.Pos) string {
 	if len(imports) == 0 {
 		return ""
 	}
-	info := file.pkg.TypesInfo
-	scope := info.Scopes[file.file].Innermost(pos)
+	scope := info.Scopes[file].Innermost(pos)
 	for _, spec := range imports {
 		imported := info.PkgNameOf(spec)
 		switch name := importName(spec); name {
@@ -143,19 +146,17 @@ func visibleErrorf(file typedFile, imports []*ast.ImportSpec, pos token.Pos) str
 	return ""
 }
 
-func availableName(variants []typedFile) string {
+func availableName(file *ast.File, scopes []*types.Scope) string {
 	used := make(map[string]bool)
-	ast.Inspect(variants[0].file, func(node ast.Node) bool {
+	ast.Inspect(file, func(node ast.Node) bool {
 		if id, ok := node.(*ast.Ident); ok {
 			used[id.Name] = true
 		}
 		return true
 	})
-	for _, variant := range variants {
-		for _, scope := range []*types.Scope{variant.pkg.Types.Scope(), variant.pkg.TypesInfo.Scopes[variant.file]} {
-			for _, name := range scope.Names() {
-				used[name] = true
-			}
+	for _, scope := range scopes {
+		for _, name := range scope.Names() {
+			used[name] = true
 		}
 	}
 	for i := 0; ; i++ {
