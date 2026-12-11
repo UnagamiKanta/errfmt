@@ -1,0 +1,16 @@
+package nofmtsingle3rd
+
+import (
+	"fmt"
+
+	"example.com/dep"
+)
+
+
+func A() error {
+	err := dep.F()
+	if err != nil {
+		return fmt.Errorf("A: %w", err) // want `error is returned without a prefix; wrap it with "A: %w"`
+	}
+	return nil
+}
