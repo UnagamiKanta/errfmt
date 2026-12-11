@@ -118,3 +118,53 @@ func (c *Cache) Load() error {
 	}
 	return nil
 }
+
+type Store struct{}
+
+func (s *Store) Get() error {
+	err := errors.New("x")
+	if err != nil {
+		return fmt.Errorf("Stor.Get: x: %w", err) // want `error message should be "Store.Get: x: %w"`
+	}
+	return nil
+}
+
+func (s *Store) Put() error {
+	err := errors.New("x")
+	if err != nil {
+		return fmt.Errorf("OldStore.Put: x: %w", err) // want `error message should be "Store.Put: x: %w"`
+	}
+	return nil
+}
+
+func (s *Store) Del() error {
+	err := errors.New("x")
+	if err != nil {
+		return fmt.Errorf("consumer.s3.Store.Del: read body: %w", err) // want `error message should be "Store.Del: read body: %w"`
+	}
+	return nil
+}
+
+func judgeApproval() error {
+	err := errors.New("x")
+	if err != nil {
+		return fmt.Errorf("judgeApprovl: x: %v", err) // want `error message should be "judgeApproval: x: %w"`
+	}
+	return nil
+}
+
+func Keep() error {
+	err := errors.New("x")
+	if err != nil {
+		return fmt.Errorf("ping: x: %w", err) // want `error message should be "Keep: ping: x: %w"`
+	}
+	return nil
+}
+
+func Words() error {
+	err := errors.New("x")
+	if err != nil {
+		return fmt.Errorf("failed to load: %w", err) // want `error message should be "Words: failed to load: %w"`
+	}
+	return nil
+}
