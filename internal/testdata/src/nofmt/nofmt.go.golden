@@ -1,8 +1,9 @@
 package nofmt
 
-import "fmt"
-
-import "errors"
+import (
+	"errors"
+	"fmt"
+)
 
 func A() error {
 	err := errors.New("x")

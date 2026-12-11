@@ -134,6 +134,9 @@ func importFix(pass *analysis.Pass, file *ast.File, imports []*ast.ImportSpec, n
 		return nil, err
 	}
 	if len(imports) == 0 {
+		if edit, ok := mergeImportEdit(original, tokFile, file, name); ok {
+			return []analysis.TextEdit{edit}, nil
+		}
 		return []analysis.TextEdit{addImportEdit(original, tokFile, file.Decls[0], name)}, nil
 	}
 	spec := imports[0]
@@ -310,4 +313,116 @@ func siblingTestNames(fset *token.FileSet, file *ast.File) []string {
 		}
 	}
 	return names
+}
+
+// mergeImportEdit adds "fmt" to the file's first import declaration, in the
+// first group of standard library imports in sorted order, the way goimports
+// lays it out. It reports false when there is no such declaration or it is not
+// safe to edit.
+func mergeImportEdit(original []byte, tokFile *token.File, file *ast.File, name string) (analysis.TextEdit, bool) {
+	var decl *ast.GenDecl
+	for _, d := range file.Decls {
+		if gen, ok := d.(*ast.GenDecl); ok && gen.Tok == token.IMPORT {
+			decl = gen
+			break
+		}
+	}
+	if decl == nil || len(decl.Specs) == 0 {
+		return analysis.TextEdit{}, false
+	}
+	line := "\"fmt\""
+	if name != "fmt" {
+		line = name + " " + line
+	}
+	var edit analysis.TextEdit
+	if decl.Lparen.IsValid() {
+		edit = insertIntoBlock(original, tokFile, decl, line)
+	} else {
+		spec := decl.Specs[0].(*ast.ImportSpec)
+		if decl.Doc != nil || spec.Doc != nil || spec.Comment != nil || importPath(spec) == "C" {
+			return analysis.TextEdit{}, false
+		}
+		text := original[tokFile.Offset(spec.Pos()):tokFile.Offset(spec.End())]
+		var block string
+		switch {
+		case !isStandardImport(spec):
+			block = "import (\n\t" + line + "\n\n\t" + string(text) + "\n)"
+		case importPath(spec) < "fmt":
+			block = "import (\n\t" + string(text) + "\n\t" + line + "\n)"
+		default:
+			block = "import (\n\t" + line + "\n\t" + string(text) + "\n)"
+		}
+		edit = analysis.TextEdit{Pos: decl.Pos(), End: decl.End(), NewText: []byte(block)}
+	}
+	if lineEnd := bytes.IndexByte(original, '\n'); lineEnd > 0 && original[lineEnd-1] == '\r' {
+		edit.NewText = []byte(strings.ReplaceAll(string(edit.NewText), "\n", "\r\n"))
+	}
+	return edit, true
+}
+
+func insertIntoBlock(original []byte, tokFile *token.File, decl *ast.GenDecl, line string) analysis.TextEdit {
+	start := func(spec *ast.ImportSpec) token.Pos {
+		if spec.Doc != nil {
+			return spec.Doc.Pos()
+		}
+		return spec.Pos()
+	}
+	lineStart := func(pos token.Pos) token.Pos {
+		offset := tokFile.Offset(pos)
+		return tokFile.Pos(bytes.LastIndexByte(original[:offset], '\n') + 1)
+	}
+	var group []*ast.ImportSpec
+	var found bool
+	specs := make([]*ast.ImportSpec, len(decl.Specs))
+	for i, spec := range decl.Specs {
+		specs[i] = spec.(*ast.ImportSpec)
+	}
+	for i := 0; i <= len(specs); i++ {
+		if i == len(specs) || (i > 0 && tokFile.Line(start(specs[i]))-tokFile.Line(specs[i-1].End()) > 1) {
+			if len(group) > 0 && allStandard(group) {
+				found = true
+				break
+			}
+			group = nil
+			if i == len(specs) {
+				break
+			}
+		}
+		group = append(group, specs[i])
+	}
+	if !found {
+		pos := lineStart(start(specs[0]))
+		return analysis.TextEdit{Pos: pos, End: pos, NewText: []byte("\t" + line + "\n\n")}
+	}
+	for _, spec := range group {
+		if importPath(spec) > "fmt" {
+			pos := lineStart(start(spec))
+			return analysis.TextEdit{Pos: pos, End: pos, NewText: []byte("\t" + line + "\n")}
+		}
+	}
+	end := tokFile.Offset(group[len(group)-1].End())
+	newline := bytes.IndexByte(original[end:], '\n')
+	pos := tokFile.Pos(end + newline + 1)
+	return analysis.TextEdit{Pos: pos, End: pos, NewText: []byte("\t" + line + "\n")}
+}
+
+func importPath(spec *ast.ImportSpec) string {
+	path, _ := strconv.Unquote(spec.Path.Value)
+	return path
+}
+
+// isStandardImport reports whether the import looks like a standard library
+// package, whose first path element has no dot.
+func isStandardImport(spec *ast.ImportSpec) bool {
+	first, _, _ := strings.Cut(importPath(spec), "/")
+	return !strings.Contains(first, ".")
+}
+
+func allStandard(specs []*ast.ImportSpec) bool {
+	for _, spec := range specs {
+		if !isStandardImport(spec) {
+			return false
+		}
+	}
+	return true
 }
