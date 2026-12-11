@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"regexp"
 	"strconv"
 	"strings"
 )
@@ -150,14 +151,20 @@ func supportedFormat(format string) bool {
 
 // prefixedFormat puts prefix in front of the original message so that its
 // wording is kept, and makes the error verb %w. A message that already starts
-// with the prefix is not prefixed again, and one that starts with only the
-// function name gets the full prefix.
+// with the prefix is not prefixed again. A message that starts with a name that
+// is a stale or misspelled prefix has that name replaced (see isStalePrefix).
+// A message that holds only the verb and separators is treated as having no
+// text.
 func prefixedFormat(prefix, original string) string {
-	bare := prefix[strings.LastIndex(prefix, ".")+1:]
-	switch {
-	case strings.HasPrefix(original, prefix+":"):
-	case strings.HasPrefix(original, bare+":"):
-		original = prefix + original[len(bare):]
+	if strings.Trim(original, ": ") == "%v" || strings.Trim(original, ": ") == "%w" {
+		original = "%w"
+	}
+	switch name := leadingName(original); {
+	case hasPrefixFold(original, prefix+":"):
+	case hasPrefixFold(original, prefix+" "):
+		original = prefix + ":" + original[len(prefix):]
+	case name != "" && isStalePrefix(name, prefix):
+		original = prefix + original[len(name):]
 	default:
 		original = prefix + ": " + original
 	}
@@ -175,4 +182,66 @@ func prefixedFormat(prefix, original string) string {
 		}
 	}
 	return b.String()
+}
+
+// hasPrefixFold reports whether s starts with prefix, ignoring the case of the
+// first letter, so that a type name written in lower camel case still counts.
+func hasPrefixFold(s, prefix string) bool {
+	return len(s) >= len(prefix) && strings.EqualFold(s[:1], prefix[:1]) && s[1:len(prefix)] == prefix[1:]
+}
+
+var leadingNamePattern = regexp.MustCompile(`^[\p{L}_][\p{L}\p{N}_]*(\.[\p{L}_][\p{L}\p{N}_]*)*:`)
+
+// leadingName returns the name that a message starts with, such as "Repo.Find"
+// in "Repo.Find: failed: %w", or "" if the message does not start with a name
+// followed by a colon.
+func leadingName(message string) string {
+	return strings.TrimSuffix(leadingNamePattern.FindString(message), ":")
+}
+
+// isStalePrefix reports whether name, the name a message starts with, is an old
+// or misspelled form of prefix rather than a part of the message. A dotted name
+// such as "consumer.s3.Store.Del" is always taken as a prefix. A name without a
+// dot counts only when it is close to the function name or to the prefix, so
+// that wording such as "ping" is kept.
+func isStalePrefix(name, prefix string) bool {
+	if strings.Contains(name, ".") {
+		return true
+	}
+	bare := prefix[strings.LastIndex(prefix, ".")+1:]
+	return similarName(name, bare) || similarName(name, prefix)
+}
+
+// similarName reports whether a and b are the same up to the case of the first
+// letter and a small number of edits.
+func similarName(a, b string) bool {
+	d := editDistance(lowerFirst(a), lowerFirst(b))
+	return d == 0 || (d <= 2 && d*4 <= min(len(a), len(b)))
+}
+
+func lowerFirst(s string) string {
+	if s == "" {
+		return s
+	}
+	return strings.ToLower(s[:1]) + s[1:]
+}
+
+func editDistance(a, b string) int {
+	prev := make([]int, len(b)+1)
+	for j := range prev {
+		prev[j] = j
+	}
+	for i := 1; i <= len(a); i++ {
+		cur := make([]int, len(b)+1)
+		cur[0] = i
+		for j := 1; j <= len(b); j++ {
+			cost := 1
+			if a[i-1] == b[j-1] {
+				cost = 0
+			}
+			cur[j] = min(prev[j]+1, cur[j-1]+1, prev[j-1]+cost)
+		}
+		prev = cur
+	}
+	return prev[len(b)]
 }

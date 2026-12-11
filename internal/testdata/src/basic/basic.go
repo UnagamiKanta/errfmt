@@ -64,7 +64,7 @@ func Direct() error {
 func Raw() error {
 	err := errors.New("x")
 	if err != nil {
-		return fmt.Errorf(`raw: %v`, err) // want `error message should be "Raw: raw: %w"`
+		return fmt.Errorf(`old: %v`, err) // want `error message should be "Raw: old: %w"`
 	}
 	return nil
 }
@@ -89,6 +89,82 @@ func PrefixedW() error {
 	err := errors.New("x")
 	if err != nil {
 		return fmt.Errorf("PrefixedW: x: %w", err)
+	}
+	return nil
+}
+
+func Separator() error {
+	err := errors.New("x")
+	if err != nil {
+		return fmt.Errorf(": %w", err) // want `error message should be "Separator: %w"`
+	}
+	return nil
+}
+
+func Spaced() error {
+	err := errors.New("x")
+	if err != nil {
+		return fmt.Errorf("Spaced failed: %w", err) // want `error message should be "Spaced: failed: %w"`
+	}
+	return nil
+}
+
+type Cache struct{}
+
+func (c *Cache) Load() error {
+	err := errors.New("x")
+	if err != nil {
+		return fmt.Errorf("cache.Load: x: %w", err)
+	}
+	return nil
+}
+
+type Store struct{}
+
+func (s *Store) Get() error {
+	err := errors.New("x")
+	if err != nil {
+		return fmt.Errorf("Stor.Get: x: %w", err) // want `error message should be "Store.Get: x: %w"`
+	}
+	return nil
+}
+
+func (s *Store) Put() error {
+	err := errors.New("x")
+	if err != nil {
+		return fmt.Errorf("OldStore.Put: x: %w", err) // want `error message should be "Store.Put: x: %w"`
+	}
+	return nil
+}
+
+func (s *Store) Del() error {
+	err := errors.New("x")
+	if err != nil {
+		return fmt.Errorf("consumer.s3.Store.Del: read body: %w", err) // want `error message should be "Store.Del: read body: %w"`
+	}
+	return nil
+}
+
+func judgeApproval() error {
+	err := errors.New("x")
+	if err != nil {
+		return fmt.Errorf("judgeApprovl: x: %v", err) // want `error message should be "judgeApproval: x: %w"`
+	}
+	return nil
+}
+
+func Keep() error {
+	err := errors.New("x")
+	if err != nil {
+		return fmt.Errorf("ping: x: %w", err) // want `error message should be "Keep: ping: x: %w"`
+	}
+	return nil
+}
+
+func Words() error {
+	err := errors.New("x")
+	if err != nil {
+		return fmt.Errorf("failed to load: %w", err) // want `error message should be "Words: failed to load: %w"`
 	}
 	return nil
 }

@@ -17,7 +17,7 @@ func (r UserRepo) FindUser(err error) error {
 
 func (r *UserRepo) lookupUser(err error) error {
 	if err != nil {
-		return fmt.Errorf("UserRepo.lookupUser: repo.FindUser: %w", err)
+		return fmt.Errorf("UserRepo.lookupUser: %w", err)
 	}
 	return nil
 }
