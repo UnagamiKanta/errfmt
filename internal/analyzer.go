@@ -74,6 +74,20 @@ func reportDirects(pass *analysis.Pass, file *ast.File, matches []candidate) err
 		}
 	}
 
+	tokFile := pass.Fset.File(file.Pos())
+	src, err := pass.ReadFile(tokFile.Name())
+	if err != nil {
+		return fmt.Errorf("ReadFile: %w", err)
+	}
+	disabled := newWrapcheckDisabled(pass.Fset, file, src)
+	kept := matches[:0:0]
+	for _, match := range matches {
+		if match.id == nil || !disabled.disabled(match.id) {
+			kept = append(kept, match)
+		}
+	}
+	matches = kept
+
 	callees := make(map[*ast.Ident]string)
 	needsNewName := false
 	for _, match := range matches {
