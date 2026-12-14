@@ -28,12 +28,7 @@ func testDependenciesAndVendor(t *testing.T, bin string) {
 	}
 }
 
-func testVariantNameConflict(t *testing.T, bin string) {
-	dir := module(t)
-	write(t, dir, "source.go", directReturnSource)
-	write(t, dir, "source_test.go", "package example\n\nvar fmt = 1\n")
-	run(t, bin, dir, 0, "-fix", "-wrap-direct", ".")
-	want := `package example
+const variantNameConflictWant = `package example
 
 import errfmtstd "fmt"
 
@@ -44,7 +39,13 @@ func F(err error) error {
 	return nil
 }
 `
-	assertFile(t, dir, "source.go", want)
+
+func testVariantNameConflict(t *testing.T, bin string) {
+	dir := module(t)
+	write(t, dir, "source.go", directReturnSource)
+	write(t, dir, "source_test.go", "package example\n\nvar fmt = 1\n")
+	run(t, bin, dir, 0, "-fix", "-wrap-direct", ".")
+	assertFile(t, dir, "source.go", variantNameConflictWant)
 	run(t, bin, dir, 0, "-wrap-direct", ".")
 }
 

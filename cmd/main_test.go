@@ -30,6 +30,7 @@ func TestCLI(t *testing.T) {
 		{"test_variant_name_conflict", testVariantNameConflict},
 		{"cgo_source_is_skipped", testCgoSourceIsSkipped},
 		{"error_identity", testErrorIdentity},
+		{"go_vet_and_go_fix", testGoVetAndGoFix},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
